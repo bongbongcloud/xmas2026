@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secret Santa 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--pine:#123c34;--paper:#fff;--ink:#17211f;--berry:#b4233c;--gold:#f2c14e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pine);color:var(--ink);font:17px/1.5 "Nunito Sans",sans-serif}
+main{max-width:440px;margin:auto;padding:32px 16px}
+h1{font:700 2.6rem/1.05 Fraunces,serif;color:var(--gold);margin:0 0 8px}
+.sub{color:#fff;margin:0 0 24px}
+.tag{background:var(--paper);padding:24px;border-radius:40px 40px 8px 8px;border-top:10px solid var(--berry);margin-bottom:16px}
+h2{font:700 1.4rem Fraunces,serif;margin:0 0 8px}
+label{display:block;font-weight:700;margin-top:12px}
+input,select,button{width:100%;font:inherit;padding:11px;border:2px solid #c9d3d0;border-radius:8px;margin-top:4px}
+button{background:var(--berry);border-color:var(--berry);color:#fff;font-weight:700;margin-top:16px;cursor:pointer}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--gold)}
+ul{list-style:none;padding:0;margin:0}
+li{display:flex;justify-content:space-between;border-bottom:1px dashed #c9d3d0;padding:6px 0}
+.big{font:700 1.8rem/1.2 Fraunces,serif;color:var(--berry);overflow-wrap:anywhere}
+#msg{color:var(--gold);font-weight:700;min-height:1.5em}
+[hidden]{display:none}
+.tag{border-top:0;position:relative;overflow:hidden;padding-top:32px;box-shadow:0 0 0 3px var(--gold)}
+.tag::before{content:"";position:absolute;inset:0 0 auto;height:12px;background:repeating-linear-gradient(45deg,var(--berry) 0 12px,#fff 12px 24px)}
+header{text-align:center}
+header div{font-size:2.2rem}
+ol{padding-left:20px;margin:0}
+ol li{display:list-item;border:0}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.7;background-image:radial-gradient(3px 3px at 20px 30px,#fff 99%,transparent),radial-gradient(2px 2px at 90px 110px,#fff 99%,transparent),radial-gradient(2px 2px at 150px 60px,#fff 99%,transparent);background-size:180px 180px;animation:snow 12s linear infinite}
+@keyframes snow{to{background-position:0 180px,0 180px,0 180px}}
+@media (prefers-reduced-motion:reduce){body::after{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div aria-hidden="true">🎅🎄🎁</div>
+<h1>Secret Santa test</h1>
+<p class="sub">Budget: $20. You’ll learn what to buy, never who it’s for.</p>
+</header>
+
+<section class="tag">
+  <h2>❄️ How to play</h2>
+  <ol>
+    <li>Pick <b>your own</b> name and make a 4-digit PIN. Remember it!</li>
+    <li>Type up to 3 things you’d like (about $20 each) and tap <b>Save wishlist</b>.</li>
+    <li>Wait until everyone has submitted. Check the list at the bottom.</li>
+    <li>Come back and log in to see a wishlist. Buy <b>one</b> item from it.</li>
+    <li>Wrap it and write the gift number shown. No names!</li>
+  </ol>
+</section>
+
+<form class="tag" id="login">
+  <h2>Open your tag</h2>
+  <label for="name">Your name</label><select id="name" required></select>
+  <label for="pin">4-digit PIN (first time: choose one)</label>
+  <input id="pin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required>
+  <button>Open</button>
+</form>
+
+<form class="tag" id="wish" hidden>
+  <h2>Your wishlist</h2>
+  <p>Up to 3 items, each around $20. Leave out anything that gives away who you are.</p>
+  <label for="i0">Item 1</label><input id="i0" maxlength="80" required>
+  <label for="i1">Item 2 (optional)</label><input id="i1" maxlength="80">
+  <label for="i2">Item 3 (optional)</label><input id="i2" maxlength="80">
+  <button>Save wishlist</button>
+</form>
+
+<section class="tag" id="result" hidden>
+  <h2>Buy one of these</h2>
+  <ul class="big" id="gift"></ul>
+  <p>Wrap it and write <b>Gift #<span id="label"></span></b> on it. No names.</p>
+  <p>Your own present will be marked <b>Gift #<span id="mine"></span></b>.</p>
+</section>
+
+<p id="msg" role="status"></p>
+
+<section class="tag">
+  <h2>Who’s in <span id="count"></span></h2>
+  <ul id="status"></ul>
+</section>
+</main>
+<script>
+// Paste your Apps Script web app URL here
+const API = "https://script.google.com/macros/s/AKfycbyrEaqzoV6gM29XhpIzXSFLU9ABXRWibeFSFZtyfr6L2vxvnPyIYbCmce-BLRqNvG91RQ/exec";
+const NAMES = ["Bryan"];
+const $ = id => document.getElementById(id);
+NAMES.forEach(n => $("name").add(new Option(n, n)));
+$("name").selectedIndex = -1;
+
+async function call(data){
+  const res = await fetch(API, {method:"POST", body:JSON.stringify(data)});
+  const out = await res.json();
+  if(out.error) throw new Error(out.error);
+  return out;
+}
+
+function show(out){
+  const done = out.submitted;
+  $("count").textContent = `(${done.length}/${NAMES.length})`;
+  $("status").replaceChildren(...NAMES.map(n => {
+    const li = document.createElement("li");
+    const a = document.createElement("span"), b = document.createElement("span");
+    a.textContent = n;
+    b.textContent = done.includes(n) ? "✅ Submitted" : "⏳ Not yet";
+    li.append(a, b);
+    return li;
+  }));
+  // Grey out submitted names; they stay selectable
+  [...$("name").options].forEach(o => {
+    const sent = done.includes(o.value);
+    o.style.color = sent ? "#8a8f8e" : "";
+    o.text = sent ? `${o.value} (submitted ✓)` : o.value;
+  });
+  [...$("status").children].forEach((li, i) => li.style.color = done.includes(NAMES[i]) ? "#8a8f8e" : "");
+  if(!("items" in out)) return;
+  $("result").hidden = !out.result;
+  $("wish").hidden = !!out.result;
+  if(out.result){
+    $("gift").replaceChildren(...out.result.gifts.map(g => {
+      const li = document.createElement("li");
+      li.textContent = "🎁 " + g;
+      li.style.justifyContent = "flex-start";
+      return li;
+    }));
+    $("label").textContent = out.result.label;
+    $("mine").textContent = out.result.mine;
+  } else {
+    [0,1,2].forEach(i => $("i"+i).value = out.items[i] || "");
+  }
+}
+
+async function run(data, ok){
+  const buttons = document.querySelectorAll("button");
+  buttons.forEach(b => b.disabled = true);
+  $("msg").textContent = "Checking with the elves…";
+  try { show(await call(data)); $("msg").textContent = ok; }
+  catch(e){ $("msg").textContent = e.message; }
+  buttons.forEach(b => b.disabled = false);
+}
+
+const who = () => ({name:$("name").value, pin:$("pin").value});
+$("login").onsubmit = e => { e.preventDefault(); run({action:"login", ...who()}, ""); };
+$("wish").onsubmit = e => {
+  e.preventDefault();
+  run({action:"save", ...who(), items:[0,1,2].map(i => $("i"+i).value)}, "Wishlist saved.");
+};
+// Hide the previous person's screen when the name or PIN changes
+$("login").oninput = () => { $("wish").hidden = $("result").hidden = true; };
+run({action:"status"}, "");
+</script>
+</body>
+</html>
