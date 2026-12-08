@@ -49,7 +49,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.7;bac
     <li>Pick <b>your own</b> name and make a 4-digit PIN. Remember it!</li>
     <li>Type up to 3 things you’d like (about $20 each) and tap <b>Save wishlist</b>.</li>
     <li>Wait until all 9 have submitted. Check the list at the bottom.</li>
-    <li>Come back and log in to see what to buy.</li>
+    <li>Come back and log in to see a wishlist. Buy <b>one</b> item from it.</li>
     <li>Wrap it and write the gift number shown. No names!</li>
   </ol>
 </section>
@@ -72,8 +72,8 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.7;bac
 </form>
 
 <section class="tag" id="result" hidden>
-  <h2>Please buy</h2>
-  <p class="big" id="gift"></p>
+  <h2>Buy one of these</h2>
+  <ul class="big" id="gift"></ul>
   <p>Wrap it and write <b>Gift #<span id="label"></span></b> on it. No names.</p>
   <p>Your own present will be marked <b>Gift #<span id="mine"></span></b>.</p>
 </section>
@@ -122,7 +122,12 @@ function show(out){
   $("result").hidden = !out.result;
   $("wish").hidden = !!out.result;
   if(out.result){
-    $("gift").textContent = out.result.gift;
+    $("gift").replaceChildren(...out.result.gifts.map(g => {
+      const li = document.createElement("li");
+      li.textContent = "🎁 " + g;
+      li.style.justifyContent = "flex-start";
+      return li;
+    }));
     $("label").textContent = out.result.label;
     $("mine").textContent = out.result.mine;
   } else {
